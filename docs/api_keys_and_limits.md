@@ -10,19 +10,18 @@ fine-grained control.
 
 ### Authentication
 
-Pass your API key in the `Authorization` header on every request:
+Pass your API key in the `Authorization` header on every request, using either scheme:
 
 ```http
 Authorization: ApiKey <your-key>
+Authorization: Bearer <your-key>
 ```
 
-Alternatively, you can pass it as a query parameter (useful for event streaming or quick testing):
+`Bearer <your-key>` is what the official SDKs send. A `Bearer` value that is a JWT (three dot-separated parts) is
+treated as a user access token instead.
 
-```
-GET /api/events/?contract_id=C...&api_key=<your-key>
-```
-
-The header form is preferred. Query parameter usage is accepted but logged separately.
+API keys are **not** accepted in the query string (`?api_key=`): URLs are written to access logs, proxies and browser
+history, which would leak the key. Use the header form, including for streaming requests.
 
 When a valid key is presented, the request is authenticated as the key's owner user and the `APIKey` object is attached
 to the request for downstream use by the throttle layer. If the key does not exist or `is_active` is `false`, the API

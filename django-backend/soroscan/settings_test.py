@@ -154,7 +154,7 @@ PACT_PROVIDER_STATES_ENABLED = True
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "soroscan.exceptions.custom_exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "soroscan.authentication.BearerJWTAuthentication",
         "soroscan.authentication.APIKeyAuthentication",
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",

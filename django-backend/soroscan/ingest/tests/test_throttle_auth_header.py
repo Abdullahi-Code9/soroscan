@@ -84,10 +84,20 @@ class TestGetIdentHeaderOnly:
         )
         assert throttle.get_ident(request) == "sk_live_HEADER"
 
-    def test_wrong_scheme_is_rejected(self):
-        """Only the ApiKey scheme is accepted (e.g. `Bearer` is not)."""
+    def test_bearer_scheme_carries_an_api_key(self):
+        """The SDKs send `Bearer <api-key>`; that is accepted for non-JWT tokens."""
         throttle = APIKeyThrottle()
         request = _make_request(header="Bearer sk_live_ABC123")
+        assert throttle.get_ident(request) == "sk_live_ABC123"
+
+    def test_bearer_jwt_is_not_an_api_key(self):
+        throttle = APIKeyThrottle()
+        request = _make_request(header="Bearer aaa.bbb.ccc")
+        assert throttle.get_ident(request) is None
+
+    def test_other_schemes_are_rejected(self):
+        throttle = APIKeyThrottle()
+        request = _make_request(header="Basic sk_live_ABC123")
         assert throttle.get_ident(request) is None
 
     def test_malformed_header_without_token_is_rejected(self):

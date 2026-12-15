@@ -133,26 +133,15 @@ class APIKeyThrottle(BaseThrottle):
     def get_ident(self, request):
         """Return the API-key token from the Authorization header, or None.
 
-        Only ``Authorization: ApiKey <token>`` is honoured.  Query-string
+        ``Authorization: ApiKey <token>`` and ``Authorization: Bearer <token>``
+        (for a non-JWT token) are honoured.  Query-string
         (``?api_key=``) and request-body (``api_key=``) values are
         deliberately **ignored** (issue #1699) because they leak into
         access logs and persisted bodies.
         """
-        auth = request.META.get("HTTP_AUTHORIZATION", "")
-        if not auth:
-            return None
+        from soroscan.authentication import extract_api_key
 
-        # Split into scheme + credentials on the first whitespace.
-        parts = auth.split(None, 1)
-        if len(parts) != 2:
-            return None
-
-        scheme, token = parts
-        if scheme.lower() != self.AUTH_SCHEME:
-            return None
-
-        token = token.strip()
-        return token or None
+        return extract_api_key(request.META.get("HTTP_AUTHORIZATION", ""))
 
     def _cache_key(self, api_key_id: int) -> str:
         # Bucket resets at the start of every calendar hour
