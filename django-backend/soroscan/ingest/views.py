@@ -43,6 +43,7 @@ from soroscan.webhook_signing import build_x_signature_header, public_key_base64
 from .cache_utils import cache_result, get_or_set_json, query_cache_ttl, stable_cache_key, contracts_list_cache_ttl
 from .decorators import validate_webhook_signature
 from .telemetry import tracer
+from .url_safety import check_outbound_url
 from .models import (  # noqa: E402
     AlertRule,
     APIKey,
@@ -1224,7 +1225,7 @@ class WebhookSubscriptionViewSet(viewsets.ModelViewSet):
     ViewSet for managing webhook subscriptions.
 
     Endpoints:
-    - GET /webhooks/ - List all webhooks
+    - GET /webhooks/ - List your webhooks (staff: all)
     - POST /webhooks/ - Create a new webhook
     - GET /webhooks/{id}/ - Get webhook details
     - PUT /webhooks/{id}/ - Update webhook
@@ -1234,15 +1235,19 @@ class WebhookSubscriptionViewSet(viewsets.ModelViewSet):
 
     queryset = WebhookSubscription.objects.all()
     serializer_class = WebhookSubscriptionSerializer
+    # Webhook targets and acknowledgement headers are private to their owner,
+    # so anonymous reads are not allowed (the default is read-only for anyone).
+    permission_classes = [IsAuthenticated]
     action_throttle_scopes = {
         "replay": "webhook_replay",
     }
 
     def get_queryset(self):
-        # Public read access, but filter by owner for write operations
-        if self.request.method in ['GET', 'HEAD', 'OPTIONS']:
+        # Reads: the owner's own webhooks (staff can see all). Writes: owner only.
+        user = self.request.user
+        if self.request.method in ["GET", "HEAD", "OPTIONS"] and user.is_staff:
             return WebhookSubscription.objects.all()
-        return WebhookSubscription.objects.filter(contract__owner=self.request.user)
+        return WebhookSubscription.objects.filter(contract__owner=user)
 
     @extend_schema(
         request=None,
@@ -1295,11 +1300,13 @@ class WebhookSubscriptionViewSet(viewsets.ModelViewSet):
             pass
 
         try:
+            check_outbound_url(webhook.target_url)
             http_requests.post(
                 webhook.target_url,
                 data=payload_bytes,
                 headers=headers,
                 timeout=10,
+                allow_redirects=False,
             )
         except http_requests.RequestException as exc:
             logger.warning(

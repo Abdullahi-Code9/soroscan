@@ -117,6 +117,10 @@ else:
     }
 
 # Keep uploaded files created by tests out of the source tree.
+# Tests must not depend on DNS; the SSRF guard still blocks private literals.
+OUTBOUND_URL_ALLOW_PRIVATE = False
+OUTBOUND_URL_RESOLVE_DNS = False
+
 MEDIA_ROOT = tempfile.mkdtemp(prefix="soroscan-test-media-")
 
 # Password validation

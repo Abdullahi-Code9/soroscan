@@ -30,6 +30,7 @@ from .models import (
     WebhookSubscription,
 )
 from .services.event_dedup import ALLOWED_DEDUP_FIELDS
+from .url_safety import UnsafeOutboundURL, check_outbound_url
 
 _CONTRACT_ID_RE = re.compile(r"^C[A-Z2-7]{55}$")
 _STELLAR_ADDRESS_RE = re.compile(r"^[GC][A-Z2-7]{55}$")
@@ -519,6 +520,21 @@ class AlertRuleSerializer(serializers.ModelSerializer):
         _validate_filter_condition_node(value, "condition")
         return value
 
+    @staticmethod
+    def _check_target(action_type, target):
+        """Slack and webhook targets are URLs the server will call."""
+        if action_type in ("slack", "webhook") and str(target or "").strip():
+            try:
+                check_outbound_url(str(target))
+            except UnsafeOutboundURL as exc:
+                raise serializers.ValidationError(str(exc)) from exc
+
+    def validate_action_target(self, value):
+        self._check_target(
+            self.initial_data.get("action_type", getattr(self.instance, "action_type", "")), value
+        )
+        return value
+
     def validate_channels(self, value):
         if value in (None, ""):
             return []
@@ -533,6 +549,7 @@ class AlertRuleSerializer(serializers.ModelSerializer):
                 )
             if not str(channel.get("target") or "").strip():
                 raise serializers.ValidationError(f"channels[{idx}].target is required.")
+            self._check_target(channel.get("type"), channel.get("target"))
         return value
 
     def validate(self, attrs):
@@ -600,6 +617,12 @@ class WebhookSubscriptionSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             "secret": {"write_only": True},
         }
+
+    def validate_target_url(self, value):
+        try:
+            return check_outbound_url(value)
+        except UnsafeOutboundURL as exc:
+            raise serializers.ValidationError(str(exc)) from exc
 
     def validate_filter_condition(self, value):
         if value in (None, {}):

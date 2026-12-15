@@ -147,6 +147,15 @@ same hour of day. A drop is reported as an anomaly only when it exceeds
 | `WEBHOOK_ESCALATION_PAGERDUTY_TARGET` | String          |       No | Empty   | PagerDuty escalation destination or routing target.                                   |
 | `WEBHOOK_ED25519_SIGNING_SEED`        | Hex string      |       No | Empty   | 32-byte hexadecimal Ed25519 seed used to sign webhook payloads. Treat it as a secret. |
 
+### Outbound URL safety (SSRF protection)
+
+Webhook, alert and escalation targets are URLs chosen by users that the server calls. Targets that point at localhost, private networks, link-local or cloud-metadata addresses (for example `169.254.169.254`), non-HTTP schemes, or URLs with embedded credentials are rejected when saved and again right before each request. Redirects are not followed.
+
+| Variable                     | Type    | Required | Default                | Description                                                                                                  |
+| ---------------------------- | ------- | -------: | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `OUTBOUND_URL_ALLOW_PRIVATE` | Boolean |       No | Same as `DEBUG`        | Allow private and localhost targets. Keep `False` in production; useful locally to test against a receiver.  |
+| `OUTBOUND_URL_RESOLVE_DNS`   | Boolean |       No | `True`                 | Resolve host names and reject any that point at a non-public address (protects against DNS rebinding).       |
+
 ## Cost-model configuration
 
 Values are decimal amounts in U.S. dollars.

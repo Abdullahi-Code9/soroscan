@@ -74,6 +74,11 @@ if len(SECRET_KEY) < 50 or SECRET_KEY in _KNOWN_WEAK_KEYS:
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env("DEBUG")
 
+# Outbound requests to user-supplied URLs (webhooks, alerts) must not reach
+# internal services. Private targets are only allowed in development.
+OUTBOUND_URL_ALLOW_PRIVATE = env.bool("OUTBOUND_URL_ALLOW_PRIVATE", default=bool(DEBUG))
+OUTBOUND_URL_RESOLVE_DNS = env.bool("OUTBOUND_URL_RESOLVE_DNS", default=True)
+
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 FRONTEND_BASE_URL = env("FRONTEND_BASE_URL", default="http://localhost:3000")
 SOFTWARE_VERSION = env("SOFTWARE_VERSION", default=_load_software_version())

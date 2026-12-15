@@ -26,6 +26,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 from celery.signals import task_postrun, task_prerun, task_retry
 from django.conf import settings
+from .url_safety import check_outbound_url
 from django.core.cache import cache
 from django.db.models import Avg, Count, F, Max, Min
 from django.utils import timezone
@@ -985,11 +986,13 @@ def dispatch_webhook(self, subscription_id: int, event_id: int, replay: bool = F
                     "attempt": attempt_number,
                 },
             ):
+                check_outbound_url(webhook.target_url)
                 response = requests.post(
                     webhook.target_url,
                     data=payload_bytes,
                     headers=headers,
                     timeout=timeout_value,
+                    allow_redirects=False,
                 )
             status_code = response.status_code
             elapsed_s = time.monotonic() - _start
@@ -1323,11 +1326,13 @@ def ping_webhook(self, subscription_id: int) -> dict:
     }
 
     try:
+        check_outbound_url(webhook.target_url)
         response = requests.post(
             webhook.target_url,
             data=payload_bytes,
             headers=headers,
             timeout=webhook.timeout_seconds,
+            allow_redirects=False,
         )
         success = response.status_code == 200
         logger.info(
@@ -1381,11 +1386,13 @@ def notify_contract_pause_state(
     notified = 0
     for webhook in webhooks:
         try:
+            check_outbound_url(webhook.target_url)
             requests.post(
                 webhook.target_url,
                 data=payload_bytes,
                 headers=headers,
                 timeout=webhook.timeout_seconds,
+                allow_redirects=False,
             )
             notified += 1
         except requests.RequestException as exc:
@@ -1554,6 +1561,8 @@ def _send_escalation_message(
     payload: dict[str, Any],
 ) -> None:
     timeout = getattr(settings, "WEBHOOK_ESCALATION_TIMEOUT_SECONDS", 10)
+    if channel in ("slack", "sms", "pagerduty"):
+        check_outbound_url(target)
     if channel == "slack":
         resp = requests.post(target, json={"text": message, "payload": payload}, timeout=timeout)
     elif channel == "sms":
@@ -3404,10 +3413,12 @@ def _send_slack_alert(channel_or_url: str, payload: dict) -> None:
         f"```{json.dumps(payload['payload'], indent=2)[:800]}```"
     )
     timeout = getattr(settings, "SLACK_ALERT_TIMEOUT_SECONDS", 10)
+    check_outbound_url(channel_or_url)
     resp = requests.post(
         channel_or_url,
         json={"text": text},
         timeout=timeout,
+        allow_redirects=False,
     )
     resp.raise_for_status()
 
@@ -3434,7 +3445,8 @@ def _send_email_alert(to_addr: str, rule_name: str, payload: dict) -> None:
 
 
 def _send_webhook_alert(url: str, payload: dict) -> None:
-    resp = requests.post(url, json=payload, timeout=10)
+    check_outbound_url(url)
+    resp = requests.post(url, json=payload, timeout=10, allow_redirects=False)
     resp.raise_for_status()
 
 
@@ -4163,7 +4175,8 @@ def evaluate_remediation_rules() -> dict[str, int]:
 
                     if rule.alert_target:
                         try:
-                            requests.post(rule.alert_target, json={"rule": rule.name, "contract": contract.contract_id, "snapshot": snapshot}, timeout=5)
+                            check_outbound_url(rule.alert_target)
+                            requests.post(rule.alert_target, json={"rule": rule.name, "contract": contract.contract_id, "snapshot": snapshot}, timeout=5, allow_redirects=False)
                         except Exception:
                             pass
                     alerted_count += 1
