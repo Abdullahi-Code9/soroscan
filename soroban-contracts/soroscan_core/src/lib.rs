@@ -1136,7 +1136,7 @@ mod tests {
     use soroban_sdk::{Env, TryFromVal, Val};
 
     fn setup_contract(env: &Env) -> (SoroScanCoreClient<'_>, Address, Address) {
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(env, &contract_id);
         let admin = Address::generate(env);
         let indexer = Address::generate(env);
@@ -1147,7 +1147,7 @@ mod tests {
     #[test]
     fn test_initialize() {
         let env = Env::default();
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -1169,10 +1169,11 @@ mod tests {
 
         client.add_indexer(&admin, &indexer);
 
-        assert!(client.is_indexer(&indexer));
-
+        // Read before any other call: `events().all()` holds the latest invocation only.
         let events = env.events().all();
         assert_eq!(events.len(), 1);
+
+        assert!(client.is_indexer(&indexer));
     }
 
     #[test]
@@ -1207,6 +1208,12 @@ mod tests {
 
         let count = client.record_event(&indexer, &target_contract, &event_type, &payload_hash);
         assert_eq!(count, 1);
+
+        // record_event publishes one soroscan event. Read it before the view calls
+        // below, because `events().all()` only holds the latest invocation.
+        let events = env.events().all();
+        assert_eq!(events.len(), 1);
+
         assert_eq!(client.total_events(), 1);
 
         let latest = client
@@ -1215,10 +1222,6 @@ mod tests {
         assert_eq!(latest.event_type, event_type);
         assert_eq!(latest.contract_id, target_contract);
         assert_eq!(latest.payload_hash, payload_hash);
-
-        // record_event publishes a soroscan event in addition to indexer add events.
-        let events = env.events().all();
-        assert!(events.len() >= 2);
     }
 
     #[test]
@@ -1258,7 +1261,7 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
 
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -1296,7 +1299,7 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
 
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -1315,7 +1318,7 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
 
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -1341,7 +1344,7 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
 
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -1365,7 +1368,7 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
 
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -1383,7 +1386,7 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
 
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -1399,7 +1402,7 @@ mod tests {
     #[test]
     fn test_double_initialize() {
         let env = Env::default();
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -1498,7 +1501,7 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
 
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -1581,7 +1584,7 @@ mod tests {
         use soroban_sdk::TryFromVal;
 
         let env = Env::default();
-        let _contract_id = env.register_contract(None, SoroScanCore);
+        let _contract_id = env.register(SoroScanCore, ());
 
         // Define complex variables of 10+ Soroban types:
         let val_bool: bool = true;
@@ -2221,7 +2224,7 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
 
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
         let client = SoroScanCoreClient::new(&env, &contract_id);
 
         let admin = Address::generate(&env);
@@ -2385,7 +2388,7 @@ mod tests {
         use soroban_sdk::{IntoVal, TryFromVal};
 
         let env = Env::default();
-        let contract_id = env.register_contract(None, SoroScanCore);
+        let contract_id = env.register(SoroScanCore, ());
 
         env.as_contract(&contract_id, || {
             emit_soroscan_event(&env, "transfer", 42u32.into_val(&env));

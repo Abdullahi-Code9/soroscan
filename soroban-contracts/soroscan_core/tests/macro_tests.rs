@@ -52,7 +52,7 @@ fn topic_symbol(env: &Env, topics: &Vec<Val>, index: u32) -> Symbol {
 #[test]
 fn test_emit_scalar_event_topics_and_data() {
     let env = Env::default();
-    let contract_id = env.register_contract(None, MacroHarness);
+    let contract_id = env.register(MacroHarness, ());
     let client = MacroHarnessClient::new(&env, &contract_id);
 
     client.emit_scalar(&symbol_short!("swap"));
@@ -75,7 +75,7 @@ fn test_emit_scalar_event_topics_and_data() {
 #[test]
 fn test_emit_tuple_payload_is_not_split() {
     let env = Env::default();
-    let contract_id = env.register_contract(None, MacroHarness);
+    let contract_id = env.register(MacroHarness, ());
     let client = MacroHarnessClient::new(&env, &contract_id);
 
     let from = Address::generate(&env);
@@ -115,7 +115,7 @@ fn test_emit_tuple_payload_is_not_split() {
 #[test]
 fn test_emit_batch_summary_topics_and_data() {
     let env = Env::default();
-    let contract_id = env.register_contract(None, MacroHarness);
+    let contract_id = env.register(MacroHarness, ());
     let client = MacroHarnessClient::new(&env, &contract_id);
 
     let indexer = Address::generate(&env);
@@ -147,20 +147,22 @@ fn test_emit_batch_summary_topics_and_data() {
 }
 
 #[test]
-fn test_multiple_emits_accumulate_events() {
+fn test_multiple_emits_each_record_their_own_event() {
     let env = Env::default();
-    let contract_id = env.register_contract(None, MacroHarness);
+    let contract_id = env.register(MacroHarness, ());
     let client = MacroHarnessClient::new(&env, &contract_id);
 
+    // `events().all()` holds only the latest invocation, so check after each emit.
     client.emit_scalar(&symbol_short!("mint"));
-    client.emit_scalar(&symbol_short!("burn"));
-
     let events = env.events().all();
-    assert_eq!(events.len(), 2, "each emit should record its own event");
-
+    assert_eq!(events.len(), 1, "each emit should record its own event");
     let (_, first_topics, _) = events.get(0).unwrap();
-    let (_, second_topics, _) = events.get(1).unwrap();
     assert_eq!(topic_symbol(&env, &first_topics, 1), symbol_short!("mint"));
+
+    client.emit_scalar(&symbol_short!("burn"));
+    let events = env.events().all();
+    assert_eq!(events.len(), 1, "each emit should record its own event");
+    let (_, second_topics, _) = events.get(0).unwrap();
     assert_eq!(topic_symbol(&env, &second_topics, 1), symbol_short!("burn"));
 }
 
@@ -170,7 +172,7 @@ fn test_emit_soroscan_event_macro_with_tuple_payload_publishes_one_event() {
     // to be naively split, which expanded to malformed code. The macro must
     // accept it as a single argument and publish exactly one event.
     let env = Env::default();
-    let contract_id = env.register_contract(None, MacroHarness);
+    let contract_id = env.register(MacroHarness, ());
 
     let sender: u32 = 1;
     let receiver: u32 = 2;
@@ -193,7 +195,7 @@ fn test_emit_soroscan_batch_macro_with_tuple_argument_publishes_one_event() {
     // emit_soroscan_batch!. An argument containing a comma (here a tuple)
     // must be accepted intact.
     let env = Env::default();
-    let contract_id = env.register_contract(None, MacroHarness);
+    let contract_id = env.register(MacroHarness, ());
     let indexer = Address::generate(&env);
 
     env.as_contract(&contract_id, || {
