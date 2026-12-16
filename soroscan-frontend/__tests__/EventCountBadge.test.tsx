@@ -71,7 +71,7 @@ describe("EventCountBadge", () => {
 
   it("updates automatically when a new event arrives in the stream", () => {
     // Start with empty events list
-    let mockResult = {
+    let mockResult: { events: Record<string, unknown>[]; [key: string]: unknown } = {
       events: [],
       loading: false,
       error: undefined,

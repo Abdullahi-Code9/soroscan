@@ -19,7 +19,7 @@ const mockCytoscapeCore = {
   on: jest.fn(),
   destroy: jest.fn(),
 };
-const mockCytoscape = jest.fn(() => mockCytoscapeCore);
+const mockCytoscape = jest.fn((..._args: unknown[]) => mockCytoscapeCore);
 
 jest.mock("reactflow", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -102,8 +102,8 @@ function makeContractNodeProps(
     id: data.contract.id,
     type: "contractNode",
     data,
-    position: { x: 0, y: 0 },
     selected,
+    zIndex: 0,
     dragging: false,
     isConnectable: true,
     xPos: 0,
@@ -186,7 +186,7 @@ describe("GraphExporter", () => {
       useDependencyGraphStore.getState().setContracts(MOCK_CONTRACTS.slice(0, 2));
     });
     downloadedFilename = undefined;
-    createObjectURL = jest.fn(() => "blob:graph-export");
+    createObjectURL = jest.fn((_blob: Blob | MediaSource) => "blob:graph-export");
     revokeObjectURL = jest.fn();
     Object.defineProperty(URL, "createObjectURL", {
       configurable: true,

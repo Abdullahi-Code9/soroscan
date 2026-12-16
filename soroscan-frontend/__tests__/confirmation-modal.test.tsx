@@ -103,7 +103,7 @@ describe('ConfirmationModal', () => {
     expect(screen.getByText('Complete')).toBeInTheDocument();
     expect(screen.getByText(/2 succeeded/)).toBeInTheDocument();
     expect(screen.getByText(/1 failed/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Close', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: /^Close$/ }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 

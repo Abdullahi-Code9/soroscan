@@ -1,10 +1,11 @@
+import type { Config } from 'jest';
 import nextJest from 'next/jest.js';
 
 const createJestConfig = nextJest({
   dir: './',
 });
 
-const config: NonNullable<Parameters<typeof createJestConfig>[0]> = {
+const config: Config = {
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   // Tell Jest how to resolve the @/ path aliases
