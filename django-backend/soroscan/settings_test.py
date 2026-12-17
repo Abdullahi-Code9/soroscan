@@ -215,8 +215,11 @@ CELERY_BEAT_SCHEDULE = {}  # Disabled in tests — tasks run eagerly
 REDIS_URL = "redis://localhost:6379/0"
 
 # Stellar / Soroban Configuration
-SOROBAN_RPC_URL = "https://soroban-testnet.stellar.org"
-STELLAR_NETWORK_PASSPHRASE = "Test SDF Network ; September 2015"
+# The Soroban E2E workflow points these at a local quickstart node.
+SOROBAN_RPC_URL = os.environ.get("SOROBAN_RPC_URL", "https://soroban-testnet.stellar.org")
+STELLAR_NETWORK_PASSPHRASE = os.environ.get(
+    "STELLAR_NETWORK_PASSPHRASE", "Test SDF Network ; September 2015"
+)
 SOROSCAN_CONTRACT_ID = "C" + "A" * 55
 INDEXER_SECRET_KEY = ""
 
