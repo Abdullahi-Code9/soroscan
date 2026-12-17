@@ -293,6 +293,11 @@ jobs:
           u.set_password('testpassword123!')
           u.save()
           ak, _ = APIKey.objects.get_or_create(user=u, name='sdk-test', defaults={'tier': APIKey.Tier.ENTERPRISE})
+          from soroscan.ingest.models import TrackedContract
+          TrackedContract.objects.get_or_create(
+              contract_id='C' + 'I' * 55,
+              defaults={'name': 'sdk-integration-contract', 'owner': u},
+          )
           print('API_KEY_TOKEN=' + ak.key)
           ")
           API_KEY=$(echo "$RAW_OUTPUT" | grep 'API_KEY_TOKEN=' | cut -d= -f2)
@@ -393,6 +398,11 @@ jobs:
           u.set_password('testpassword123!')
           u.save()
           ak, _ = APIKey.objects.get_or_create(user=u, name='sdk-test', defaults={'tier': APIKey.Tier.ENTERPRISE})
+          from soroscan.ingest.models import TrackedContract
+          TrackedContract.objects.get_or_create(
+              contract_id='C' + 'I' * 55,
+              defaults={'name': 'sdk-integration-contract', 'owner': u},
+          )
           print('API_KEY_TOKEN=' + ak.key)
           ")
           API_KEY=$(echo "$RAW_OUTPUT" | grep 'API_KEY_TOKEN=' | cut -d= -f2)
