@@ -2352,6 +2352,17 @@ def _oldest_retained_ledger(exc: Exception) -> int | None:
     return int(match.group(1)) if match else None
 
 
+_MAX_EMPTY_EVENT_PAGES = 40
+
+
+def _cursor_ledger(cursor: str | None) -> int | None:
+    """Ledger sequence encoded in a Soroban RPC event cursor (``<toid>-<n>``)."""
+    try:
+        return int(str(cursor).split("-")[0]) >> 32
+    except (TypeError, ValueError):
+        return None
+
+
 @shared_task(name="ingest.tasks.ingest_latest_events", soft_time_limit=120)
 def ingest_latest_events() -> int:
     """
@@ -2442,6 +2453,29 @@ def ingest_latest_events() -> int:
                 filters=event_filters,
                 limit=100,
             )
+
+        # getEvents scans a bounded window of ledgers per call, so an empty page
+        # does not mean "no events": follow the RPC cursor until events turn up
+        # or the head of the chain is reached.
+        for _ in range(_MAX_EMPTY_EVENT_PAGES):
+            if events_response.events:
+                break
+            scanned_to = _cursor_ledger(getattr(events_response, "cursor", None))
+            latest = getattr(events_response, "latest_ledger", 0) or 0
+            if scanned_to is None or scanned_to >= latest:
+                break
+            events_response = execute_with_circuit_breaker(
+                "horizon",
+                server.get_events,
+                filters=event_filters,
+                cursor=events_response.cursor,
+                limit=100,
+            )
+        if not events_response.events:
+            head = getattr(events_response, "latest_ledger", 0) or 0
+            if isinstance(head, int) and head > start_ledger:
+                cursor_state.value = str(head)
+                cursor_state.save()
 
         network = _network_label()
         # Track distinct ledger sequences visited in this poll.
