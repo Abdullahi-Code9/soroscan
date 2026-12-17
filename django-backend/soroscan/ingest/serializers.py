@@ -1003,7 +1003,7 @@ class EventsByContractsRequestSerializer(serializers.Serializer):
         help_text="Maximum ledger sequence",
     )
     ordering = serializers.ChoiceField(
-        choices=["-created_at", "created_at", "-ledger", "ledger"],
+        choices=["-created_at", "created_at", "-timestamp", "timestamp", "-ledger", "ledger"],
         default="-created_at",
         help_text="Sort ordering field",
     )

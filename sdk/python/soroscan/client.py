@@ -330,7 +330,7 @@ class SoroScanClient:
 
         Args:
             method: HTTP method (GET, POST, PATCH, DELETE, etc.)
-            path: API path (e.g., "/api/contracts/")
+            path: API path (e.g., "/api/ingest/contracts/")
             **kwargs: Additional arguments passed to _safe_request
 
         Returns:
@@ -370,8 +370,8 @@ class SoroScanClient:
         if search:
             params["search"] = search
 
-        url = urljoin(self.base_url, "/api/contracts/")
-        response = self._client.get(url, headers=self._get_headers(), params=params)
+        url = urljoin(self.base_url, "/api/ingest/contracts/")
+        response = self._safe_request("GET", url, headers=self._get_headers(), params=params)
         data = self._handle_response(response)
 
         adapter = TypeAdapter(PaginatedResponse[TrackedContract])
@@ -387,8 +387,8 @@ class SoroScanClient:
         Returns:
             Contract details
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/")
-        response = self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/")
+        response = self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return TrackedContract.model_validate(data)
 
@@ -411,7 +411,7 @@ class SoroScanClient:
         Returns:
             Created contract
         """
-        url = urljoin(self.base_url, "/api/contracts/")
+        url = urljoin(self.base_url, "/api/ingest/contracts/")
         payload: dict[str, Any] = {
             "contract_id": contract_id,
             "name": name,
@@ -420,7 +420,7 @@ class SoroScanClient:
         if abi_schema:
             payload["abi_schema"] = abi_schema
 
-        response = self._client.post(url, headers=self._get_headers(), json=payload)
+        response = self._safe_request("POST", url, headers=self._get_headers(), json=payload)
         data = self._handle_response(response)
         return TrackedContract.model_validate(data)
 
@@ -443,7 +443,7 @@ class SoroScanClient:
         Returns:
             Updated contract
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/")
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/")
         payload: dict[str, Any] = {}
         if name is not None:
             payload["name"] = name
@@ -452,7 +452,7 @@ class SoroScanClient:
         if is_active is not None:
             payload["is_active"] = is_active
 
-        response = self._client.patch(url, headers=self._get_headers(), json=payload)
+        response = self._safe_request("PATCH", url, headers=self._get_headers(), json=payload)
         data = self._handle_response(response)
         return TrackedContract.model_validate(data)
 
@@ -463,8 +463,8 @@ class SoroScanClient:
         Args:
             contract_id: Contract database ID
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/")
-        response = self._client.delete(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/")
+        response = self._safe_request("DELETE", url, headers=self._get_headers())
         if response.status_code != 204:
             self._handle_response(response)
 
@@ -478,8 +478,8 @@ class SoroScanClient:
         Returns:
             Contract statistics
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/stats/")
-        response = self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/stats/")
+        response = self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return ContractStats.model_validate(data)
 
@@ -499,8 +499,8 @@ class SoroScanClient:
             List of contract events ordered by recency
         """
         params: dict[str, Any] = {"limit": limit}
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/events/")
-        response = self._client.get(url, headers=self._get_headers(), params=params)
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/events/")
+        response = self._safe_request("GET", url, headers=self._get_headers(), params=params)
         data = self._handle_response(response)
         return [ContractEvent.model_validate(item) for item in data]
 
@@ -514,8 +514,8 @@ class SoroScanClient:
         Returns:
             Contract health status including error counts and last event time
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/health/")
-        response = self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/health/")
+        response = self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return ContractHealth.model_validate(data)
 
@@ -540,8 +540,8 @@ class SoroScanClient:
         if not 1 <= limit <= MAX_RECENT_EVENTS_LIMIT:
             raise ValueError(f"limit must be between 1 and {MAX_RECENT_EVENTS_LIMIT}")
 
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/recent-events/")
-        response = self._client.get(url, headers=self._get_headers(), params={"limit": limit})
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/recent-events/")
+        response = self._safe_request("GET", url, headers=self._get_headers(), params={"limit": limit})
         data = self._handle_response(response)
         return [ContractEvent.model_validate(item) for item in data]
 
@@ -592,8 +592,8 @@ class SoroScanClient:
         if validation_status:
             params["validation_status"] = validation_status
 
-        url = urljoin(self.base_url, "/api/events/")
-        response = self._client.get(url, headers=self._get_headers(), params=params)
+        url = urljoin(self.base_url, "/api/ingest/events/")
+        response = self._safe_request("GET", url, headers=self._get_headers(), params=params)
         data = self._handle_response(response)
 
         adapter = TypeAdapter(PaginatedResponse[ContractEvent])
@@ -609,8 +609,8 @@ class SoroScanClient:
         Returns:
             Event details
         """
-        url = urljoin(self.base_url, f"/api/events/{event_id}/")
-        response = self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/events/{event_id}/")
+        response = self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return ContractEvent.model_validate(data)
 
@@ -629,8 +629,8 @@ class SoroScanClient:
             contract_ids=contract_ids, event_type=event_type, ledger_min=ledger_min,
             ledger_max=ledger_max, ordering=ordering, page=page, page_size=page_size,
         )
-        response = self._client.post(
-            urljoin(self.base_url, "/api/events/by-contracts/"),
+        response = self._safe_request("POST", 
+            urljoin(self.base_url, "/api/ingest/events/by-contracts/"),
             headers=self._get_headers(), json=request.model_dump(exclude_none=True),
         )
         return GetEventsByContractsResponse.model_validate(self._handle_response(response))
@@ -652,13 +652,13 @@ class SoroScanClient:
         Returns:
             Submission result
         """
-        url = urljoin(self.base_url, "/api/record-event/")
+        url = urljoin(self.base_url, "/api/ingest/record/")
         request = RecordEventRequest(
             contract_id=contract_id,
             event_type=event_type,
             payload_hash=payload_hash,
         )
-        response = self._client.post(url, headers=self._get_headers(), json=request.model_dump())
+        response = self._safe_request("POST", url, headers=self._get_headers(), json=request.model_dump())
         return RecordEventResponse.model_validate(self._handle_response(response))
 
     def record_structured_event(
@@ -677,8 +677,8 @@ class SoroScanClient:
             schema_version=schema_version,
             correlation_id=correlation_id,
         )
-        response = self._client.post(
-            urljoin(self.base_url, "/api/record/structured/"),
+        response = self._safe_request("POST", 
+            urljoin(self.base_url, "/api/ingest/record/structured/"),
             headers=self._get_headers(),
             json=request.model_dump(),
         )
@@ -712,8 +712,8 @@ class SoroScanClient:
             payload_hash=payload_hash,
             tags=tags or [],
         )
-        response = self._client.post(
-            urljoin(self.base_url, "/api/record/tagged/"),
+        response = self._safe_request("POST", 
+            urljoin(self.base_url, "/api/ingest/record/tagged/"),
             headers=self._get_headers(),
             json=request.model_dump(),
         )
@@ -731,7 +731,7 @@ class SoroScanClient:
         """
         url = urljoin(self.base_url, "/api/ingest/indexers/add/")
         request = AddIndexerRequest(indexer_address=indexer_address)
-        response = self._client.post(
+        response = self._safe_request("POST", 
             url, headers=self._get_headers(), json=request.model_dump()
         )
         data = self._handle_response(response)
@@ -739,7 +739,7 @@ class SoroScanClient:
     def is_indexer(self, indexer_address: str) -> IsIndexerResponse:
         """Check whether an address is an authorized indexer (SC-15)."""
         url = urljoin(self.base_url, "/api/ingest/indexers/check/")
-        response = self._client.get(
+        response = self._safe_request("GET", 
             url,
             headers=self._get_headers(),
             params={"indexer_address": indexer_address},
@@ -750,7 +750,7 @@ class SoroScanClient:
     def get_admin(self) -> GetAdminResponse:
         """Return the current SoroScan contract admin address (SC-15)."""
         url = urljoin(self.base_url, "/api/ingest/contract/admin/")
-        response = self._client.get(url, headers=self._get_headers())
+        response = self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return GetAdminResponse.model_validate(data)
 
@@ -770,7 +770,7 @@ class SoroScanClient:
         """
         url = urljoin(self.base_url, "/api/record-events-batch/")
         request = RecordEventsBatchRequest(events=events)
-        response = self._client.post(
+        response = self._safe_request("POST", 
             url, headers=self._get_headers(), json=request.model_dump()
         )
         data = self._handle_response(response)
@@ -787,7 +787,7 @@ class SoroScanClient:
             IndexerStats with the indexer's address and total events recorded
         """
         url = urljoin(self.base_url, f"/api/indexer-stats/{indexer}/")
-        response = self._client.get(url, headers=self._get_headers())
+        response = self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return IndexerStats.model_validate(data)
     def get_contract_status(self) -> ContractStatus:
@@ -798,7 +798,7 @@ class SoroScanClient:
             ContractStatus with paused flag, admin address, and total event count
         """
         url = urljoin(self.base_url, "/api/contract-status/")
-        response = self._client.get(url, headers=self._get_headers())
+        response = self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return ContractStatus.model_validate(data)
 
@@ -818,8 +818,8 @@ class SoroScanClient:
             Paginated list of webhooks
         """
         params: dict[str, Any] = {"page": page, "page_size": page_size}
-        url = urljoin(self.base_url, "/api/webhooks/")
-        response = self._client.get(url, headers=self._get_headers(), params=params)
+        url = urljoin(self.base_url, "/api/ingest/webhooks/")
+        response = self._safe_request("GET", url, headers=self._get_headers(), params=params)
         data = self._handle_response(response)
 
         adapter = TypeAdapter(PaginatedResponse[WebhookSubscription])
@@ -835,8 +835,8 @@ class SoroScanClient:
         Returns:
             Webhook details
         """
-        url = urljoin(self.base_url, f"/api/webhooks/{webhook_id}/")
-        response = self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/webhooks/{webhook_id}/")
+        response = self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return WebhookSubscription.model_validate(data)
 
@@ -857,13 +857,13 @@ class SoroScanClient:
         Returns:
             Created webhook
         """
-        url = urljoin(self.base_url, "/api/webhooks/")
+        url = urljoin(self.base_url, "/api/ingest/webhooks/")
         payload = {
             "contract": contract_id,
             "target_url": target_url,
             "event_type": event_type,
         }
-        response = self._client.post(url, headers=self._get_headers(), json=payload)
+        response = self._safe_request("POST", url, headers=self._get_headers(), json=payload)
         data = self._handle_response(response)
         return WebhookSubscription.model_validate(data)
 
@@ -886,7 +886,7 @@ class SoroScanClient:
         Returns:
             Updated webhook
         """
-        url = urljoin(self.base_url, f"/api/webhooks/{webhook_id}/")
+        url = urljoin(self.base_url, f"/api/ingest/webhooks/{webhook_id}/")
         payload: dict[str, Any] = {}
         if target_url is not None:
             payload["target_url"] = target_url
@@ -895,7 +895,7 @@ class SoroScanClient:
         if is_active is not None:
             payload["is_active"] = is_active
 
-        response = self._client.patch(url, headers=self._get_headers(), json=payload)
+        response = self._safe_request("PATCH", url, headers=self._get_headers(), json=payload)
         data = self._handle_response(response)
         return WebhookSubscription.model_validate(data)
 
@@ -906,8 +906,8 @@ class SoroScanClient:
         Args:
             webhook_id: Webhook database ID
         """
-        url = urljoin(self.base_url, f"/api/webhooks/{webhook_id}/")
-        response = self._client.delete(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/webhooks/{webhook_id}/")
+        response = self._safe_request("DELETE", url, headers=self._get_headers())
         if response.status_code != 204:
             self._handle_response(response)
 
@@ -921,8 +921,8 @@ class SoroScanClient:
         Returns:
             Test result
         """
-        url = urljoin(self.base_url, f"/api/webhooks/{webhook_id}/test/")
-        response = self._client.post(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/webhooks/{webhook_id}/test/")
+        response = self._safe_request("POST", url, headers=self._get_headers())
         return self._handle_response(response)
 
 
@@ -1158,8 +1158,8 @@ class AsyncSoroScanClient:
         if search:
             params["search"] = search
 
-        url = urljoin(self.base_url, "/api/contracts/")
-        response = await self._client.get(url, headers=self._get_headers(), params=params)
+        url = urljoin(self.base_url, "/api/ingest/contracts/")
+        response = await self._safe_request("GET", url, headers=self._get_headers(), params=params)
         data = self._handle_response(response)
 
         adapter = TypeAdapter(PaginatedResponse[TrackedContract])
@@ -1175,8 +1175,8 @@ class AsyncSoroScanClient:
         Returns:
             Contract details
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/")
-        response = await self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/")
+        response = await self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return TrackedContract.model_validate(data)
 
@@ -1199,7 +1199,7 @@ class AsyncSoroScanClient:
         Returns:
             Created contract
         """
-        url = urljoin(self.base_url, "/api/contracts/")
+        url = urljoin(self.base_url, "/api/ingest/contracts/")
         payload: dict[str, Any] = {
             "contract_id": contract_id,
             "name": name,
@@ -1208,7 +1208,7 @@ class AsyncSoroScanClient:
         if abi_schema:
             payload["abi_schema"] = abi_schema
 
-        response = await self._client.post(url, headers=self._get_headers(), json=payload)
+        response = await self._safe_request("POST", url, headers=self._get_headers(), json=payload)
         data = self._handle_response(response)
         return TrackedContract.model_validate(data)
 
@@ -1231,7 +1231,7 @@ class AsyncSoroScanClient:
         Returns:
             Updated contract
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/")
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/")
         payload: dict[str, Any] = {}
         if name is not None:
             payload["name"] = name
@@ -1240,7 +1240,7 @@ class AsyncSoroScanClient:
         if is_active is not None:
             payload["is_active"] = is_active
 
-        response = await self._client.patch(url, headers=self._get_headers(), json=payload)
+        response = await self._safe_request("PATCH", url, headers=self._get_headers(), json=payload)
         data = self._handle_response(response)
         return TrackedContract.model_validate(data)
 
@@ -1251,8 +1251,8 @@ class AsyncSoroScanClient:
         Args:
             contract_id: Contract database ID
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/")
-        response = await self._client.delete(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/")
+        response = await self._safe_request("DELETE", url, headers=self._get_headers())
         if response.status_code != 204:
             self._handle_response(response)
 
@@ -1266,8 +1266,8 @@ class AsyncSoroScanClient:
         Returns:
             Contract statistics
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/stats/")
-        response = await self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/stats/")
+        response = await self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return ContractStats.model_validate(data)
 
@@ -1287,8 +1287,8 @@ class AsyncSoroScanClient:
             List of contract events ordered by recency
         """
         params: dict[str, Any] = {"limit": limit}
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/events/")
-        response = await self._client.get(url, headers=self._get_headers(), params=params)
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/events/")
+        response = await self._safe_request("GET", url, headers=self._get_headers(), params=params)
         data = self._handle_response(response)
         return [ContractEvent.model_validate(item) for item in data]
 
@@ -1302,8 +1302,8 @@ class AsyncSoroScanClient:
         Returns:
             Contract health status including error counts and last event time
         """
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/health/")
-        response = await self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/health/")
+        response = await self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return ContractHealth.model_validate(data)
 
@@ -1328,8 +1328,8 @@ class AsyncSoroScanClient:
         if not 1 <= limit <= MAX_RECENT_EVENTS_LIMIT:
             raise ValueError(f"limit must be between 1 and {MAX_RECENT_EVENTS_LIMIT}")
 
-        url = urljoin(self.base_url, f"/api/contracts/{contract_id}/recent-events/")
-        response = await self._client.get(
+        url = urljoin(self.base_url, f"/api/ingest/contracts/{contract_id}/recent-events/")
+        response = await self._safe_request("GET", 
             url, headers=self._get_headers(), params={"limit": limit}
         )
         data = self._handle_response(response)
@@ -1382,8 +1382,8 @@ class AsyncSoroScanClient:
         if validation_status:
             params["validation_status"] = validation_status
 
-        url = urljoin(self.base_url, "/api/events/")
-        response = await self._client.get(url, headers=self._get_headers(), params=params)
+        url = urljoin(self.base_url, "/api/ingest/events/")
+        response = await self._safe_request("GET", url, headers=self._get_headers(), params=params)
         data = self._handle_response(response)
 
         adapter = TypeAdapter(PaginatedResponse[ContractEvent])
@@ -1399,8 +1399,8 @@ class AsyncSoroScanClient:
         Returns:
             Event details
         """
-        url = urljoin(self.base_url, f"/api/events/{event_id}/")
-        response = await self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/events/{event_id}/")
+        response = await self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return ContractEvent.model_validate(data)
 
@@ -1419,8 +1419,8 @@ class AsyncSoroScanClient:
             contract_ids=contract_ids, event_type=event_type, ledger_min=ledger_min,
             ledger_max=ledger_max, ordering=ordering, page=page, page_size=page_size,
         )
-        response = await self._client.post(
-            urljoin(self.base_url, "/api/events/by-contracts/"),
+        response = await self._safe_request("POST", 
+            urljoin(self.base_url, "/api/ingest/events/by-contracts/"),
             headers=self._get_headers(), json=request.model_dump(exclude_none=True),
         )
         return GetEventsByContractsResponse.model_validate(self._handle_response(response))
@@ -1442,13 +1442,13 @@ class AsyncSoroScanClient:
         Returns:
             Submission result
         """
-        url = urljoin(self.base_url, "/api/record-event/")
+        url = urljoin(self.base_url, "/api/ingest/record/")
         request = RecordEventRequest(
             contract_id=contract_id,
             event_type=event_type,
             payload_hash=payload_hash,
         )
-        response = await self._client.post(
+        response = await self._safe_request("POST", 
             url, headers=self._get_headers(), json=request.model_dump()
         )
         data = self._handle_response(response)
@@ -1470,8 +1470,8 @@ class AsyncSoroScanClient:
             schema_version=schema_version,
             correlation_id=correlation_id,
         )
-        response = await self._client.post(
-            urljoin(self.base_url, "/api/record/structured/"),
+        response = await self._safe_request("POST", 
+            urljoin(self.base_url, "/api/ingest/record/structured/"),
             headers=self._get_headers(),
             json=request.model_dump(),
         )
@@ -1506,8 +1506,8 @@ class AsyncSoroScanClient:
             payload_hash=payload_hash,
             tags=tags or [],
         )
-        response = await self._client.post(
-            urljoin(self.base_url, "/api/record/tagged/"),
+        response = await self._safe_request("POST", 
+            urljoin(self.base_url, "/api/ingest/record/tagged/"),
             headers=self._get_headers(),
             json=request.model_dump(),
         )
@@ -1526,7 +1526,7 @@ class AsyncSoroScanClient:
         """
         url = urljoin(self.base_url, "/api/ingest/indexers/add/")
         request = AddIndexerRequest(indexer_address=indexer_address)
-        response = await self._client.post(
+        response = await self._safe_request("POST", 
             url, headers=self._get_headers(), json=request.model_dump()
         )
         data = self._handle_response(response)
@@ -1534,7 +1534,7 @@ class AsyncSoroScanClient:
     async def is_indexer(self, indexer_address: str) -> IsIndexerResponse:
         """Check whether an address is an authorized indexer (SC-15)."""
         url = urljoin(self.base_url, "/api/ingest/indexers/check/")
-        response = await self._client.get(
+        response = await self._safe_request("GET", 
             url,
             headers=self._get_headers(),
             params={"indexer_address": indexer_address},
@@ -1545,7 +1545,7 @@ class AsyncSoroScanClient:
     async def get_admin(self) -> GetAdminResponse:
         """Return the current SoroScan contract admin address (SC-15)."""
         url = urljoin(self.base_url, "/api/ingest/contract/admin/")
-        response = await self._client.get(url, headers=self._get_headers())
+        response = await self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return GetAdminResponse.model_validate(data)
 
@@ -1565,7 +1565,7 @@ class AsyncSoroScanClient:
         """
         url = urljoin(self.base_url, "/api/record-events-batch/")
         request = RecordEventsBatchRequest(events=events)
-        response = await self._client.post(
+        response = await self._safe_request("POST", 
             url, headers=self._get_headers(), json=request.model_dump()
         )
         data = self._handle_response(response)
@@ -1582,7 +1582,7 @@ class AsyncSoroScanClient:
             IndexerStats with the indexer's address and total events recorded
         """
         url = urljoin(self.base_url, f"/api/indexer-stats/{indexer}/")
-        response = await self._client.get(url, headers=self._get_headers())
+        response = await self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return IndexerStats.model_validate(data)
     async def get_contract_status(self) -> ContractStatus:
@@ -1593,7 +1593,7 @@ class AsyncSoroScanClient:
             ContractStatus with paused flag, admin address, and total event count
         """
         url = urljoin(self.base_url, "/api/contract-status/")
-        response = await self._client.get(url, headers=self._get_headers())
+        response = await self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return ContractStatus.model_validate(data)
 
@@ -1613,8 +1613,8 @@ class AsyncSoroScanClient:
             Paginated list of webhooks
         """
         params: dict[str, Any] = {"page": page, "page_size": page_size}
-        url = urljoin(self.base_url, "/api/webhooks/")
-        response = await self._client.get(url, headers=self._get_headers(), params=params)
+        url = urljoin(self.base_url, "/api/ingest/webhooks/")
+        response = await self._safe_request("GET", url, headers=self._get_headers(), params=params)
         data = self._handle_response(response)
 
         adapter = TypeAdapter(PaginatedResponse[WebhookSubscription])
@@ -1630,8 +1630,8 @@ class AsyncSoroScanClient:
         Returns:
             Webhook details
         """
-        url = urljoin(self.base_url, f"/api/webhooks/{webhook_id}/")
-        response = await self._client.get(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/webhooks/{webhook_id}/")
+        response = await self._safe_request("GET", url, headers=self._get_headers())
         data = self._handle_response(response)
         return WebhookSubscription.model_validate(data)
 
@@ -1652,13 +1652,13 @@ class AsyncSoroScanClient:
         Returns:
             Created webhook
         """
-        url = urljoin(self.base_url, "/api/webhooks/")
+        url = urljoin(self.base_url, "/api/ingest/webhooks/")
         payload = {
             "contract": contract_id,
             "target_url": target_url,
             "event_type": event_type,
         }
-        response = await self._client.post(url, headers=self._get_headers(), json=payload)
+        response = await self._safe_request("POST", url, headers=self._get_headers(), json=payload)
         data = self._handle_response(response)
         return WebhookSubscription.model_validate(data)
 
@@ -1681,7 +1681,7 @@ class AsyncSoroScanClient:
         Returns:
             Updated webhook
         """
-        url = urljoin(self.base_url, f"/api/webhooks/{webhook_id}/")
+        url = urljoin(self.base_url, f"/api/ingest/webhooks/{webhook_id}/")
         payload: dict[str, Any] = {}
         if target_url is not None:
             payload["target_url"] = target_url
@@ -1690,7 +1690,7 @@ class AsyncSoroScanClient:
         if is_active is not None:
             payload["is_active"] = is_active
 
-        response = await self._client.patch(url, headers=self._get_headers(), json=payload)
+        response = await self._safe_request("PATCH", url, headers=self._get_headers(), json=payload)
         data = self._handle_response(response)
         return WebhookSubscription.model_validate(data)
 
@@ -1701,8 +1701,8 @@ class AsyncSoroScanClient:
         Args:
             webhook_id: Webhook database ID
         """
-        url = urljoin(self.base_url, f"/api/webhooks/{webhook_id}/")
-        response = await self._client.delete(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/webhooks/{webhook_id}/")
+        response = await self._safe_request("DELETE", url, headers=self._get_headers())
         if response.status_code != 204:
             self._handle_response(response)
 
@@ -1716,6 +1716,6 @@ class AsyncSoroScanClient:
         Returns:
             Test result
         """
-        url = urljoin(self.base_url, f"/api/webhooks/{webhook_id}/test/")
-        response = await self._client.post(url, headers=self._get_headers())
+        url = urljoin(self.base_url, f"/api/ingest/webhooks/{webhook_id}/test/")
+        response = await self._safe_request("POST", url, headers=self._get_headers())
         return self._handle_response(response)

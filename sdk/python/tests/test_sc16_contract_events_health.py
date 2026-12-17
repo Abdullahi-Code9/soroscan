@@ -69,7 +69,7 @@ UNHEALTHY_RESPONSE = {
 def test_get_contract_events_success(base_url: str, httpx_mock: HTTPXMock) -> None:
     """get_contract_events returns a list of ContractEvent instances."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json=EVENTS_RESPONSE,
         status_code=200,
     )
@@ -89,7 +89,7 @@ def test_get_contract_events_success(base_url: str, httpx_mock: HTTPXMock) -> No
 def test_get_contract_events_default_limit(base_url: str, httpx_mock: HTTPXMock) -> None:
     """The default limit=100 is sent as a query parameter."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json=EVENTS_RESPONSE,
         status_code=200,
     )
@@ -104,7 +104,7 @@ def test_get_contract_events_default_limit(base_url: str, httpx_mock: HTTPXMock)
 def test_get_contract_events_custom_limit(base_url: str, httpx_mock: HTTPXMock) -> None:
     """A custom limit is forwarded as a query parameter."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=25",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=25",
         json=EVENTS_RESPONSE[:1],
         status_code=200,
     )
@@ -118,7 +118,7 @@ def test_get_contract_events_custom_limit(base_url: str, httpx_mock: HTTPXMock) 
 def test_get_contract_events_empty(base_url: str, httpx_mock: HTTPXMock) -> None:
     """An empty list is a valid response."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json=[],
         status_code=200,
     )
@@ -132,7 +132,7 @@ def test_get_contract_events_empty(base_url: str, httpx_mock: HTTPXMock) -> None
 def test_get_contract_events_401(base_url: str, httpx_mock: HTTPXMock) -> None:
     """get_contract_events raises SoroScanAuthenticationError on 401."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json={"detail": "Authentication credentials were not provided."},
         status_code=401,
     )
@@ -147,7 +147,7 @@ def test_get_contract_events_401(base_url: str, httpx_mock: HTTPXMock) -> None:
 def test_get_contract_events_404(base_url: str, httpx_mock: HTTPXMock) -> None:
     """get_contract_events raises SoroScanNotFoundError on 404."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json={"detail": "Not found."},
         status_code=404,
     )
@@ -162,7 +162,7 @@ def test_get_contract_events_404(base_url: str, httpx_mock: HTTPXMock) -> None:
 def test_get_contract_events_500(base_url: str, httpx_mock: HTTPXMock) -> None:
     """get_contract_events raises SoroScanServerError on 5xx."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json={"detail": "Internal Server Error"},
         status_code=500,
     )
@@ -180,7 +180,7 @@ def test_get_contract_events_500(base_url: str, httpx_mock: HTTPXMock) -> None:
 def test_get_contract_health_healthy(base_url: str, httpx_mock: HTTPXMock) -> None:
     """get_contract_health returns a ContractHealth for a healthy contract."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json=HEALTHY_RESPONSE,
         status_code=200,
     )
@@ -201,7 +201,7 @@ def test_get_contract_health_healthy(base_url: str, httpx_mock: HTTPXMock) -> No
 def test_get_contract_health_unhealthy(base_url: str, httpx_mock: HTTPXMock) -> None:
     """get_contract_health returns a ContractHealth for an unhealthy contract."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json=UNHEALTHY_RESPONSE,
         status_code=200,
     )
@@ -221,7 +221,7 @@ def test_get_contract_health_unhealthy(base_url: str, httpx_mock: HTTPXMock) -> 
 def test_get_contract_health_401(base_url: str, httpx_mock: HTTPXMock) -> None:
     """get_contract_health raises SoroScanAuthenticationError on 401."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json={"detail": "Authentication credentials were not provided."},
         status_code=401,
     )
@@ -236,7 +236,7 @@ def test_get_contract_health_401(base_url: str, httpx_mock: HTTPXMock) -> None:
 def test_get_contract_health_404(base_url: str, httpx_mock: HTTPXMock) -> None:
     """get_contract_health raises SoroScanNotFoundError on 404."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json={"detail": "Not found."},
         status_code=404,
     )
@@ -251,7 +251,7 @@ def test_get_contract_health_404(base_url: str, httpx_mock: HTTPXMock) -> None:
 def test_get_contract_health_500(base_url: str, httpx_mock: HTTPXMock) -> None:
     """get_contract_health raises SoroScanServerError on 5xx."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json={"detail": "Internal Server Error"},
         status_code=500,
     )
@@ -272,7 +272,7 @@ async def test_async_get_contract_events_success(
 ) -> None:
     """Async get_contract_events returns a list of ContractEvent instances."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json=EVENTS_RESPONSE,
         status_code=200,
     )
@@ -293,7 +293,7 @@ async def test_async_get_contract_events_custom_limit(
 ) -> None:
     """Async: a custom limit is forwarded as a query parameter."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=50",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=50",
         json=EVENTS_RESPONSE[:2],
         status_code=200,
     )
@@ -310,7 +310,7 @@ async def test_async_get_contract_events_401(
 ) -> None:
     """Async get_contract_events raises SoroScanAuthenticationError on 401."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json={"detail": "Authentication credentials were not provided."},
         status_code=401,
     )
@@ -326,7 +326,7 @@ async def test_async_get_contract_events_404(
 ) -> None:
     """Async get_contract_events raises SoroScanNotFoundError on 404."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json={"detail": "Not found."},
         status_code=404,
     )
@@ -342,7 +342,7 @@ async def test_async_get_contract_events_500(
 ) -> None:
     """Async get_contract_events raises SoroScanServerError on 5xx."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/events/?limit=100",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/events/?limit=100",
         json={"detail": "Internal Server Error"},
         status_code=500,
     )
@@ -361,7 +361,7 @@ async def test_async_get_contract_health_healthy(
 ) -> None:
     """Async get_contract_health returns ContractHealth for a healthy contract."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json=HEALTHY_RESPONSE,
         status_code=200,
     )
@@ -382,7 +382,7 @@ async def test_async_get_contract_health_unhealthy(
 ) -> None:
     """Async get_contract_health returns ContractHealth for an unhealthy contract."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json=UNHEALTHY_RESPONSE,
         status_code=200,
     )
@@ -403,7 +403,7 @@ async def test_async_get_contract_health_401(
 ) -> None:
     """Async get_contract_health raises SoroScanAuthenticationError on 401."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json={"detail": "Authentication credentials were not provided."},
         status_code=401,
     )
@@ -419,7 +419,7 @@ async def test_async_get_contract_health_404(
 ) -> None:
     """Async get_contract_health raises SoroScanNotFoundError on 404."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json={"detail": "Not found."},
         status_code=404,
     )
@@ -435,7 +435,7 @@ async def test_async_get_contract_health_500(
 ) -> None:
     """Async get_contract_health raises SoroScanServerError on 5xx."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{CONTRACT_ID}/health/",
+        url=f"{base_url}/api/ingest/contracts/{CONTRACT_ID}/health/",
         json={"detail": "Internal Server Error"},
         status_code=500,
     )

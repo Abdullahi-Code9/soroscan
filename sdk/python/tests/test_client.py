@@ -45,7 +45,7 @@ def test_client_retries_transient_gateway_errors(
     status_code: int,
 ) -> None:
     """Test that transient gateway errors are retried up to max_retries."""
-    url = f"{base_url}/api/contracts/1/"
+    url = f"{base_url}/api/ingest/contracts/1/"
     httpx_mock.add_response(url=url, status_code=status_code)
     httpx_mock.add_response(url=url, status_code=status_code)
     httpx_mock.add_response(url=url, json=sample_contract_data)
@@ -65,7 +65,7 @@ def test_client_retries_exhausted_raises(
     httpx_mock: HTTPXMock,
 ) -> None:
     """Test that exhausting retries on 503 surfaces the error."""
-    url = f"{base_url}/api/contracts/1/"
+    url = f"{base_url}/api/ingest/contracts/1/"
     for _ in range(4):
         httpx_mock.add_response(url=url, status_code=503)
 
@@ -81,7 +81,7 @@ def test_client_does_not_retry_4xx(
     httpx_mock: HTTPXMock,
 ) -> None:
     """Test that 4xx client errors are not retried."""
-    url = f"{base_url}/api/contracts/1/"
+    url = f"{base_url}/api/ingest/contracts/1/"
     httpx_mock.add_response(url=url, status_code=404, json={"detail": "Not found"})
 
     with SoroScanClient(base_url=base_url, max_retries=3) as client:
@@ -97,7 +97,7 @@ def test_client_does_not_retry_other_5xx(
 ) -> None:
     """Test that retries are limited to 502, 503, and 504."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/1/",
+        url=f"{base_url}/api/ingest/contracts/1/",
         status_code=500,
         json={"detail": "Server error"},
     )
@@ -116,7 +116,7 @@ def test_client_retries_connection_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test that connection errors are retried before a successful response."""
-    url = f"{base_url}/api/contracts/1/"
+    url = f"{base_url}/api/ingest/contracts/1/"
     httpx_mock.add_exception(httpx.ConnectError("connection refused"), url=url)
     httpx_mock.add_response(url=url, json=sample_contract_data)
     monkeypatch.setattr("soroscan.client.random.uniform", lambda _start, _end: 0.0)
@@ -135,7 +135,7 @@ def test_client_uses_exponential_backoff(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test that retry delays use full jitter over exponential ceilings."""
-    url = f"{base_url}/api/contracts/1/"
+    url = f"{base_url}/api/ingest/contracts/1/"
     httpx_mock.add_response(url=url, status_code=503)
     httpx_mock.add_response(url=url, status_code=503)
     httpx_mock.add_response(url=url, json=sample_contract_data)
@@ -166,7 +166,7 @@ async def test_async_client_retries_transient_gateway_errors(
     status_code: int,
 ) -> None:
     """Test that async requests retry transient gateway errors."""
-    url = f"{base_url}/api/contracts/1/"
+    url = f"{base_url}/api/ingest/contracts/1/"
     httpx_mock.add_response(url=url, status_code=status_code)
     httpx_mock.add_response(url=url, json=sample_contract_data)
     monkeypatch.setattr("soroscan.client.random.uniform", lambda _start, _end: 0.0)
@@ -186,7 +186,7 @@ async def test_async_client_uses_exponential_backoff(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test that async retry delays use exponential backoff."""
-    url = f"{base_url}/api/contracts/1/"
+    url = f"{base_url}/api/ingest/contracts/1/"
     httpx_mock.add_response(url=url, status_code=503)
     httpx_mock.add_response(url=url, status_code=503)
     httpx_mock.add_response(url=url, json=sample_contract_data)
@@ -218,7 +218,7 @@ async def test_async_client_retries_connection_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test that async connection errors are retried."""
-    url = f"{base_url}/api/contracts/1/"
+    url = f"{base_url}/api/ingest/contracts/1/"
     httpx_mock.add_exception(httpx.ConnectError("connection refused"), url=url)
     httpx_mock.add_response(url=url, json=sample_contract_data)
     monkeypatch.setattr("soroscan.client.random.uniform", lambda _start, _end: 0.0)
@@ -237,7 +237,7 @@ async def test_async_client_does_not_retry_4xx(
 ) -> None:
     """Test that async requests do not retry client errors."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/1/",
+        url=f"{base_url}/api/ingest/contracts/1/",
         status_code=404,
         json={"detail": "Not found"},
     )
@@ -266,7 +266,7 @@ def test_get_contracts(
     response_data["results"] = [sample_contract_data]
 
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/?page=1&page_size=50",
+        url=f"{base_url}/api/ingest/contracts/?page=1&page_size=50",
         json=response_data,
     )
 
@@ -286,7 +286,7 @@ def test_get_contract(
 ) -> None:
     """Test getting a specific contract."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/1/",
+        url=f"{base_url}/api/ingest/contracts/1/",
         json=sample_contract_data,
     )
 
@@ -306,7 +306,7 @@ def test_create_contract(
 ) -> None:
     """Test creating a new contract."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/",
+        url=f"{base_url}/api/ingest/contracts/",
         json=sample_contract_data,
         status_code=201,
     )
@@ -332,7 +332,7 @@ def test_update_contract(
     updated_data["name"] = "Updated Token"
 
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/1/",
+        url=f"{base_url}/api/ingest/contracts/1/",
         json=updated_data,
     )
 
@@ -348,7 +348,7 @@ def test_delete_contract(
 ) -> None:
     """Test deleting a contract."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/1/",
+        url=f"{base_url}/api/ingest/contracts/1/",
         status_code=204,
     )
 
@@ -371,7 +371,7 @@ def test_get_contract_stats(
     }
 
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/1/stats/",
+        url=f"{base_url}/api/ingest/contracts/1/stats/",
         json=stats_data,
     )
 
@@ -395,7 +395,7 @@ def test_get_events(
 
     httpx_mock.add_response(
         url=(
-            f"{base_url}/api/events/?page=1&page_size=50&ordering=-timestamp"
+            f"{base_url}/api/ingest/events/?page=1&page_size=50&ordering=-timestamp"
             "&contract__contract_id=CCAAA111222333444555666777888999AAABBBCCCDDDEEEFFF"
             "&event_type=transfer"
         ),
@@ -421,7 +421,7 @@ def test_get_event(
 ) -> None:
     """Test getting a specific event."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/events/1/",
+        url=f"{base_url}/api/ingest/events/1/",
         json=sample_event_data,
     )
 
@@ -446,7 +446,7 @@ def test_record_event(
     }
 
     httpx_mock.add_response(
-        url=f"{base_url}/api/record-event/",
+        url=f"{base_url}/api/ingest/record/",
         json=response_data,
         status_code=202,
     )
@@ -473,7 +473,7 @@ def test_get_webhooks(
     response_data["results"] = [sample_webhook_data]
 
     httpx_mock.add_response(
-        url=f"{base_url}/api/webhooks/?page=1&page_size=50",
+        url=f"{base_url}/api/ingest/webhooks/?page=1&page_size=50",
         json=response_data,
     )
 
@@ -492,7 +492,7 @@ def test_create_webhook(
 ) -> None:
     """Test creating a webhook."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/webhooks/",
+        url=f"{base_url}/api/ingest/webhooks/",
         json=sample_webhook_data,
         status_code=201,
     )
@@ -514,7 +514,7 @@ def test_test_webhook(
 ) -> None:
     """Test sending a test webhook."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/webhooks/1/test/",
+        url=f"{base_url}/api/ingest/webhooks/1/test/",
         json={"status": "sent"},
         status_code=200,
     )
@@ -531,7 +531,7 @@ def test_auth_error(
 ) -> None:
     """Test authentication error handling."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/1/",
+        url=f"{base_url}/api/ingest/contracts/1/",
         status_code=401,
         json={"detail": "Invalid API key"},
     )
@@ -547,7 +547,7 @@ def test_not_found_error(
 ) -> None:
     """Test not found error handling."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/999/",
+        url=f"{base_url}/api/ingest/contracts/999/",
         status_code=404,
         json={"detail": "Not found"},
     )
@@ -563,7 +563,7 @@ def test_validation_error(
 ) -> None:
     """Test validation error handling."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/",
+        url=f"{base_url}/api/ingest/contracts/",
         status_code=400,
         json={"name": ["This field is required."]},
     )
@@ -579,7 +579,7 @@ def test_rate_limit_error(
 ) -> None:
     """Test rate limit error handling."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/1/",
+        url=f"{base_url}/api/ingest/contracts/1/",
         status_code=429,
         json={"detail": "Rate limit exceeded"},
     )

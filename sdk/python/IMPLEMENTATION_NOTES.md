@@ -85,21 +85,21 @@ Created as specified:
 
 | Endpoint | Method | Status |
 |----------|--------|--------|
-| GET /api/contracts/ | `get_contracts()` | ✅ |
-| POST /api/contracts/ | `create_contract()` | ✅ |
-| GET /api/contracts/{id}/ | `get_contract()` | ✅ |
-| PATCH /api/contracts/{id}/ | `update_contract()` | ✅ |
-| DELETE /api/contracts/{id}/ | `delete_contract()` | ✅ |
-| GET /api/contracts/{id}/stats/ | `get_contract_stats()` | ✅ |
-| GET /api/events/ | `get_events()` | ✅ |
-| GET /api/events/{id}/ | `get_event()` | ✅ |
-| POST /api/record-event/ | `record_event()` | ✅ |
-| GET /api/webhooks/ | `get_webhooks()` | ✅ |
-| POST /api/webhooks/ | `create_webhook()` | ✅ |
-| GET /api/webhooks/{id}/ | `get_webhook()` | ✅ |
-| PATCH /api/webhooks/{id}/ | `update_webhook()` | ✅ |
-| DELETE /api/webhooks/{id}/ | `delete_webhook()` | ✅ |
-| POST /api/webhooks/{id}/test/ | `test_webhook()` | ✅ |
+| GET /api/ingest/contracts/ | `get_contracts()` | ✅ |
+| POST /api/ingest/contracts/ | `create_contract()` | ✅ |
+| GET /api/ingest/contracts/{id}/ | `get_contract()` | ✅ |
+| PATCH /api/ingest/contracts/{id}/ | `update_contract()` | ✅ |
+| DELETE /api/ingest/contracts/{id}/ | `delete_contract()` | ✅ |
+| GET /api/ingest/contracts/{id}/stats/ | `get_contract_stats()` | ✅ |
+| GET /api/ingest/events/ | `get_events()` | ✅ |
+| GET /api/ingest/events/{id}/ | `get_event()` | ✅ |
+| POST /api/ingest/record/ | `record_event()` | ✅ |
+| GET /api/ingest/webhooks/ | `get_webhooks()` | ✅ |
+| POST /api/ingest/webhooks/ | `create_webhook()` | ✅ |
+| GET /api/ingest/webhooks/{id}/ | `get_webhook()` | ✅ |
+| PATCH /api/ingest/webhooks/{id}/ | `update_webhook()` | ✅ |
+| DELETE /api/ingest/webhooks/{id}/ | `delete_webhook()` | ✅ |
+| POST /api/ingest/webhooks/{id}/test/ | `test_webhook()` | ✅ |
 
 ## Testing Coverage
 

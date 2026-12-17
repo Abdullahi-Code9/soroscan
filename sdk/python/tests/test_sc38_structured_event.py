@@ -20,7 +20,7 @@ def test_structured_event_request_rejects_zero_schema_version() -> None:
 
 def test_record_structured_event(base_url: str, httpx_mock: HTTPXMock) -> None:
     httpx_mock.add_response(
-        url=f"{base_url}/api/record/structured/",
+        url=f"{base_url}/api/ingest/record/structured/",
         status_code=202,
         json={"status": "submitted", "tx_hash": "abc", "transaction_status": "PENDING"},
     )
@@ -37,7 +37,7 @@ def test_record_structured_event(base_url: str, httpx_mock: HTTPXMock) -> None:
 @pytest.mark.anyio
 async def test_async_record_structured_event(base_url: str, httpx_mock: HTTPXMock) -> None:
     httpx_mock.add_response(
-        url=f"{base_url}/api/record/structured/", status_code=202,
+        url=f"{base_url}/api/ingest/record/structured/", status_code=202,
         json={"status": "submitted", "tx_hash": "abc", "transaction_status": "PENDING"},
     )
     async with AsyncSoroScanClient(base_url=base_url) as client:
@@ -51,7 +51,7 @@ async def test_async_record_structured_event_serializes_payload(
 ) -> None:
     """Async client serializes all structured-event fields in the request body."""
     httpx_mock.add_response(
-        url=f"{base_url}/api/record/structured/", status_code=202,
+        url=f"{base_url}/api/ingest/record/structured/", status_code=202,
         json={"status": "submitted", "tx_hash": "abc", "transaction_status": "PENDING"},
     )
     async with AsyncSoroScanClient(base_url=base_url) as client:

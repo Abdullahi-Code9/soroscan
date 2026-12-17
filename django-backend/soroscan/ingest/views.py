@@ -285,6 +285,20 @@ class TrackedContractViewSet(viewsets.ModelViewSet):
         "dedup_test": "dedup_test",
     }
 
+    def get_object(self):
+        """Resolve the URL key as a numeric id or, failing that, a contract ID.
+
+        Contract IDs start with ``C`` and are never all digits, so the two
+        forms cannot collide. SDKs and the dashboard address contracts by
+        contract ID; numeric ids keep working exactly as before.
+        """
+        queryset = self.filter_queryset(self.get_queryset())
+        lookup = str(self.kwargs[self.lookup_url_kwarg or self.lookup_field])
+        field = "pk" if lookup.isdigit() else "contract_id"
+        obj = get_object_or_404(queryset, **{field: lookup})
+        self.check_object_permissions(self.request, obj)
+        return obj
+
     @staticmethod
     def _collect_warnings(items: list[dict]) -> list[dict[str, str]]:
         warnings: list[dict[str, str]] = []

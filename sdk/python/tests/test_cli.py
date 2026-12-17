@@ -18,7 +18,7 @@ def test_events_json_output(
     response_data["results"] = [sample_event_data]
     httpx_mock.add_response(
         url=(
-            f"{base_url}/api/events/?page=1&page_size=10&ordering=-timestamp"
+            f"{base_url}/api/ingest/events/?page=1&page_size=10&ordering=-timestamp"
             "&contract__contract_id=CCAAA111222333444555666777888999AAABBBCCCDDDEEEFFF"
             "&event_type=transfer"
         ),
@@ -56,7 +56,7 @@ def test_events_table_output(
     response_data = sample_paginated_response.copy()
     response_data["results"] = [sample_event_data]
     httpx_mock.add_response(
-        url=f"{base_url}/api/events/?page=1&page_size=1&ordering=-timestamp",
+        url=f"{base_url}/api/ingest/events/?page=1&page_size=1&ordering=-timestamp",
         json=response_data,
     )
 
@@ -78,7 +78,7 @@ def test_webhooks_list_json(
     response_data = sample_paginated_response.copy()
     response_data["results"] = [sample_webhook_data]
     httpx_mock.add_response(
-        url=f"{base_url}/api/webhooks/?page=1&page_size=50",
+        url=f"{base_url}/api/ingest/webhooks/?page=1&page_size=50",
         json=response_data,
     )
 
@@ -95,7 +95,7 @@ def test_webhooks_test_table(
     capsys,
 ) -> None:
     httpx_mock.add_response(
-        url=f"{base_url}/api/webhooks/1/test/",
+        url=f"{base_url}/api/ingest/webhooks/1/test/",
         json={"status": "test_webhook_queued"},
     )
 
@@ -115,7 +115,7 @@ def test_contracts_list_table(
     response_data = sample_paginated_response.copy()
     response_data["results"] = [sample_contract_data]
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/?page=1&page_size=50",
+        url=f"{base_url}/api/ingest/contracts/?page=1&page_size=50",
         json=response_data,
     )
 
@@ -132,7 +132,7 @@ def test_contracts_get_json(
     capsys,
 ) -> None:
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/1/",
+        url=f"{base_url}/api/ingest/contracts/1/",
         json=sample_contract_data,
     )
 
@@ -149,7 +149,7 @@ def test_record_event_json_output(
     capsys,
 ) -> None:
     httpx_mock.add_response(
-        url=f"{base_url}/api/record-event/",
+        url=f"{base_url}/api/ingest/record/",
         json={"status": "submitted", "tx_hash": "tx123", "transaction_status": "pending"},
     )
 
@@ -182,7 +182,7 @@ def test_events_api_error_prints_to_stderr(
 ) -> None:
     for _ in range(4):
         httpx_mock.add_response(
-            url=f"{base_url}/api/events/?page=1&page_size=10&ordering=-timestamp",
+            url=f"{base_url}/api/ingest/events/?page=1&page_size=10&ordering=-timestamp",
             json={"detail": "Service unavailable"},
             status_code=503,
         )
@@ -200,7 +200,7 @@ def test_events_empty_table(
     capsys,
 ) -> None:
     httpx_mock.add_response(
-        url=f"{base_url}/api/events/?page=1&page_size=10&ordering=-timestamp",
+        url=f"{base_url}/api/ingest/events/?page=1&page_size=10&ordering=-timestamp",
         json=sample_paginated_response,
     )
 
@@ -220,7 +220,7 @@ def test_contracts_events_json(
 ) -> None:
     contract_id = sample_event_data["contract_id"]
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{contract_id}/events/?limit=20",
+        url=f"{base_url}/api/ingest/contracts/{contract_id}/events/?limit=20",
         json=[sample_event_data],
     )
 
@@ -250,7 +250,7 @@ def test_contracts_health_table(
 ) -> None:
     contract_id = "CCAAA111222333444555666777888999AAABBBCCCDDDEEEFFF"
     httpx_mock.add_response(
-        url=f"{base_url}/api/contracts/{contract_id}/health/",
+        url=f"{base_url}/api/ingest/contracts/{contract_id}/health/",
         json={
             "contract_id": contract_id,
             "status": "healthy",
