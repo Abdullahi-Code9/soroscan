@@ -17,7 +17,9 @@ from soroscan.ingest.models import (
     ContractVerification,
     TrackedContract,
     WebhookDeadLetter,
+    WebhookSubscription,
 )
+from soroscan.ingest.url_safety import UnsafeOutboundURL, check_outbound_url
 from soroscan.ingest.services.webhook_replay import create_replay_job
 
 
@@ -400,3 +402,263 @@ def replay_dlq_webhooks(request):
         },
         status=status.HTTP_202_ACCEPTED,
     )
+
+
+# ---------------------------------------------------------------------------
+# Contracts list
+# ---------------------------------------------------------------------------
+
+
+def _bool_param(raw):
+    if raw is None:
+        return None
+    return str(raw).strip().lower() in {"1", "true", "yes"}
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def list_contracts(request):
+    """
+    List tracked contracts in the cursor-based shape the SDKs expect.
+
+    Query params: ``first`` (default 20, clamped to 0..200), ``after`` /
+    ``before`` (opaque cursors), ``search`` (name or contract id, partial),
+    ``verified`` (true/false), ``type`` and ``creator``.
+
+    The backend does not record a contract's kind or creator yet, so every
+    contract reports ``type: "custom"`` and an empty creator. Filtering by any
+    other ``type``, or by a ``creator``, therefore matches nothing.
+    """
+    try:
+        first = _parse_first(request.query_params.get("first"))
+    except ValueError as exc:
+        return Response(
+            {"code": "INVALID_ARGUMENT", "message": str(exc)},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    queryset = TrackedContract.objects.all()
+
+    contract_type = request.query_params.get("type")
+    if contract_type and contract_type != "custom":
+        queryset = queryset.none()
+    if request.query_params.get("creator"):
+        queryset = queryset.none()
+
+    search = request.query_params.get("search")
+    if search:
+        queryset = queryset.filter(
+            Q(name__icontains=search) | Q(contract_id__icontains=search)
+        )
+
+    verified = _bool_param(request.query_params.get("verified"))
+    if verified is not None:
+        verified_ids = ContractVerification.objects.filter(
+            status=ContractVerification.Status.VERIFIED
+        ).values("contract_id")
+        queryset = (
+            queryset.filter(pk__in=verified_ids)
+            if verified
+            else queryset.exclude(pk__in=verified_ids)
+        )
+
+    base = queryset
+    total = base.count()
+
+    ordered = base.order_by("-id")
+    for name, lookup in (("after", "id__lt"), ("before", "id__gt")):
+        raw = request.query_params.get(name)
+        if raw is None:
+            continue
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            return Response(
+                {"error": f"Invalid {name} cursor"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ordered = ordered.filter(**{lookup: value})
+
+    page = list(ordered[: first + 1])
+    contracts = page[:first]
+    items = [_contract_to_sdk(c) for c in contracts]
+    if contracts:
+        has_next = base.filter(id__lt=contracts[-1].id).exists()
+        has_previous = base.filter(id__gt=contracts[0].id).exists()
+    else:
+        has_next = len(page) > first
+        has_previous = False
+
+    return Response(
+        {
+            "items": items,
+            "pageInfo": {
+                "hasNextPage": has_next,
+                "hasPreviousPage": has_previous,
+                "startCursor": str(contracts[0].id) if contracts else None,
+                "endCursor": str(contracts[-1].id) if contracts else None,
+            },
+            "totalCount": total,
+        }
+    )
+
+
+# ---------------------------------------------------------------------------
+# Webhooks
+# ---------------------------------------------------------------------------
+
+SUPPORTED_TRIGGERS = {"event.created"}
+
+
+def _webhook_to_sdk(webhook: WebhookSubscription, *, reveal_secret: bool = False) -> dict:
+    if webhook.status == WebhookSubscription.STATUS_SUSPENDED:
+        state = "failed"
+    elif not webhook.is_active:
+        state = "paused"
+    else:
+        state = "active"
+    return {
+        "id": str(webhook.id),
+        "url": webhook.target_url,
+        "triggers": ["event.created"],
+        "contractId": webhook.contract.contract_id,
+        "status": state,
+        # The secret is shown once, when the webhook is created.
+        "secret": webhook.secret if reveal_secret else "",
+        "createdAt": _isoformat(webhook.created_at),
+        "lastDeliveredAt": _isoformat(webhook.last_triggered),
+        "failureCount": webhook.failure_count,
+    }
+
+
+def _bad_request(message: str, code: str = "INVALID_ARGUMENT"):
+    return Response(
+        {"code": code, "message": message}, status=status.HTTP_400_BAD_REQUEST
+    )
+
+
+def _not_found(message: str = "Webhook not found"):
+    return Response(
+        {"code": "NOT_FOUND", "message": message}, status=status.HTTP_404_NOT_FOUND
+    )
+
+
+def _visible_webhooks(user):
+    queryset = WebhookSubscription.objects.select_related("contract")
+    return queryset if user.is_staff else queryset.filter(contract__owner=user)
+
+
+def _validate_triggers(triggers):
+    if (
+        not isinstance(triggers, list)
+        or not triggers
+        or not all(isinstance(t, str) for t in triggers)
+    ):
+        return "triggers must be a non-empty list of strings."
+    unsupported = sorted(set(triggers) - SUPPORTED_TRIGGERS)
+    if unsupported:
+        return (
+            f"Unsupported trigger(s): {', '.join(unsupported)}. "
+            f"Supported: {', '.join(sorted(SUPPORTED_TRIGGERS))}."
+        )
+    return None
+
+
+def _validate_url(url):
+    if not isinstance(url, str) or not url:
+        return None, "url is required."
+    try:
+        return check_outbound_url(url), None
+    except UnsafeOutboundURL as exc:
+        return None, str(exc)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def webhooks_collection(request):
+    """List the caller's webhooks, or create one."""
+    if request.method == "GET":
+        webhooks = list(_visible_webhooks(request.user).order_by("-id"))
+        return Response(
+            {
+                "items": [_webhook_to_sdk(w) for w in webhooks],
+                "totalCount": len(webhooks),
+            }
+        )
+
+    data = request.data if isinstance(request.data, dict) else {}
+    url, error = _validate_url(data.get("url"))
+    if error:
+        return _bad_request(error)
+    error = _validate_triggers(data.get("triggers"))
+    if error:
+        return _bad_request(error)
+
+    contract_id = data.get("contractId")
+    if not contract_id:
+        return _bad_request(
+            "contractId is required: webhooks are scoped to one tracked contract."
+        )
+    contract_qs = TrackedContract.objects.filter(contract_id=contract_id)
+    if not request.user.is_staff:
+        contract_qs = contract_qs.filter(owner=request.user)
+    contract = contract_qs.first()
+    if contract is None:
+        return _not_found("Contract not found")
+
+    secret = data.get("secret") or ""
+    if not isinstance(secret, str) or len(secret) > 64:
+        return _bad_request("secret must be a string of at most 64 characters.")
+
+    webhook = WebhookSubscription.objects.create(
+        contract=contract,
+        target_url=url,
+        event_type=str(data.get("eventType") or ""),
+        secret=secret,
+    )
+    return Response(
+        _webhook_to_sdk(webhook, reveal_secret=True), status=status.HTTP_201_CREATED
+    )
+
+
+@api_view(["GET", "PATCH", "DELETE"])
+@permission_classes([IsAuthenticated])
+def webhook_detail(request, webhook_id: str):
+    """Read, update or delete one of the caller's webhooks."""
+    if not str(webhook_id).isdigit():
+        return _not_found()
+    webhook = _visible_webhooks(request.user).filter(pk=int(webhook_id)).first()
+    if webhook is None:
+        return _not_found()
+
+    if request.method == "GET":
+        return Response(_webhook_to_sdk(webhook))
+
+    if request.method == "DELETE":
+        webhook.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    data = request.data if isinstance(request.data, dict) else {}
+    update_fields = []
+    if "url" in data:
+        url, error = _validate_url(data.get("url"))
+        if error:
+            return _bad_request(error)
+        webhook.target_url = url
+        update_fields.append("target_url")
+    if "triggers" in data:
+        error = _validate_triggers(data.get("triggers"))
+        if error:
+            return _bad_request(error)
+    if "status" in data:
+        wanted = data.get("status")
+        if wanted not in {"active", "paused"}:
+            return _bad_request("status must be 'active' or 'paused'.")
+        webhook.is_active = wanted == "active"
+        update_fields.append("is_active")
+        if wanted == "active":
+            webhook.status = WebhookSubscription.STATUS_ACTIVE
+            update_fields.append("status")
+    if update_fields:
+        webhook.save(update_fields=update_fields)
+    return Response(_webhook_to_sdk(webhook))

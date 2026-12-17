@@ -270,7 +270,7 @@ export class SoroScanClient {
       tx_hash?: string;
       transaction_status: string;
       error?: string;
-    }>("POST", "/api/record/structured/", {
+    }>("POST", "/api/ingest/record/structured/", {
       body: {
         contract_id: params.contractId,
         event_type: params.eventType,
