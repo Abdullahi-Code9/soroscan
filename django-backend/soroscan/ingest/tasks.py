@@ -2343,6 +2343,15 @@ def alert_downstream_contract_change(contract_id: str, change_type: str = "modif
     return notified
 
 
+_LEDGER_RANGE_RE = re.compile(r"startLedger must be within the ledger range:\s*(\d+)\s*-\s*(\d+)")
+
+
+def _oldest_retained_ledger(exc: Exception) -> int | None:
+    """Return the lowest ledger the RPC still serves, parsed from its error."""
+    match = _LEDGER_RANGE_RE.search(str(exc))
+    return int(match.group(1)) if match else None
+
+
 @shared_task(name="ingest.tasks.ingest_latest_events", soft_time_limit=120)
 def ingest_latest_events() -> int:
     """
@@ -2404,18 +2413,35 @@ def ingest_latest_events() -> int:
         else:
             start_ledger = int(cursor)
 
-        events_response = execute_with_circuit_breaker(
-            "horizon",
-            server.get_events,
-            start_ledger=start_ledger,
-            filters=[
-                {
-                    "type": "contract",
-                    "contractIds": contract_ids,
-                }
-            ],
-            limit=100,
-        )
+        event_filters = [{"type": "contract", "contractIds": contract_ids}]
+        try:
+            events_response = execute_with_circuit_breaker(
+                "horizon",
+                server.get_events,
+                start_ledger=start_ledger,
+                filters=event_filters,
+                limit=100,
+            )
+        except Exception as exc:
+            # A stale cursor (e.g. after downtime) falls outside the RPC's
+            # retention window. Resume from the oldest retained ledger.
+            oldest = _oldest_retained_ledger(exc)
+            if oldest is None or oldest <= start_ledger:
+                raise
+            logger.warning(
+                "Cursor %s is outside the RPC ledger range; resuming from %s",
+                start_ledger,
+                oldest,
+                extra={"start_ledger": start_ledger, "resume_ledger": oldest},
+            )
+            start_ledger = oldest
+            events_response = execute_with_circuit_breaker(
+                "horizon",
+                server.get_events,
+                start_ledger=start_ledger,
+                filters=event_filters,
+                limit=100,
+            )
 
         network = _network_label()
         # Track distinct ledger sequences visited in this poll.
