@@ -67,7 +67,7 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@1.85
         with:
-          targets: wasm32-unknown-unknown
+          targets: wasm32v1-none
 
       - name: Cache cargo registry
         uses: actions/cache@v6
